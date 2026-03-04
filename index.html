@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>事件提醒小工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            width: 100%;
+            max-width: 500px;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .voice-section {
+            padding: 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .voice-btn {
+            width: 100%;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .voice-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .voice-btn:active {
+            transform: translateY(0);
+        }
+
+        .voice-btn.recording {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.4); }
+            50% { box-shadow: 0 0 0 15px rgba(220, 53, 69, 0); }
+        }
+
+        .voice-result {
+            margin-top: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+            display: none;
+        }
+
+        .voice-result.show {
+            display: block;
+        }
+
+        .voice-result h3 {
+            font-size: 14px;
+            color: #6c757d;
+            margin-bottom: 8px;
+        }
+
+        .voice-result p {
+            font-size: 15px;
+            color: #212529;
+            margin-bottom: 10px;
+            line-height: 1.6;
+        }
+
+        .voice-result .detected-info {
+            background: #e7f3ff;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .voice-result .detected-info span {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .voice-result .detected-info strong {
+            color: #667eea;
+        }
+
+        .voice-result .confirm-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-right: 8px;
+        }
+
+        .voice-result .edit-btn {
+            background: #f8f9fa;
+            color: #495057;
+            border: 2px solid #e9ecef;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .manual-input-section {
+            padding: 20px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .manual-input-section h3 {
+            font-size: 14px;
+            color: #6c757d;
+            margin-bottom: 15px;
+        }
+
+        .add-form {
+            padding: 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: #495057;
+            margin-bottom: 8px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.3s;
+            outline: none;
+        }
+
+        .form-group input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-group input::placeholder {
+            color: #adb5bd;
+        }
+
+        .add-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .add-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .add-btn:active {
+            transform: translateY(0);
+        }
+
+        .reminder-list {
+            padding: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #adb5bd;
+        }
+
+        .empty-state .icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .empty-state p {
+            font-size: 14px;
+        }
+
+        .reminder-item {
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 12px;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .reminder-item:hover {
+            border-color: #667eea;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.1);
+        }
+
+        .reminder-item.expired {
+            border-color: #dc3545;
+            background: #fff5f5;
+        }
+
+        .reminder-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 8px;
+        }
+
+        .reminder-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #212529;
+            flex: 1;
+            margin-right: 10px;
+            word-break: break-word;
+        }
+
+        .reminder-item.expired .reminder-title {
+            color: #dc3545;
+        }
+
+        .delete-btn {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .delete-btn:hover {
+            background: #fa5252;
+            transform: scale(1.1);
+        }
+
+        .reminder-time {
+            font-size: 13px;
+            color: #6c757d;
+            margin-bottom: 6px;
+        }
+
+        .countdown {
+            font-size: 13px;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .reminder-item.expired .countdown {
+            color: #dc3545;
+        }
+
+        /* 提醒弹窗 */
+        .alert-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .alert-box {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+            animation: slideUp 0.3s;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .alert-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+            animation: bounce 1s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .alert-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #212529;
+            margin-bottom: 10px;
+        }
+
+        .alert-message {
+            font-size: 14px;
+            color: #6c757d;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .alert-close-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 40px;
+            border-radius: 25px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .alert-close-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        /* 滚动条美化 */
+        .reminder-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .reminder-list::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+
+        .reminder-list::-webkit-scrollbar-thumb {
+            background: #c4c4c4;
+            border-radius: 3px;
+        }
+
+        .reminder-list::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔔 事件提醒</h1>
+            <p>记录重要时刻，不错过任何事</p>
+        </div>
+
+        <div class="voice-section">
+            <button class="voice-btn" id="voiceBtn" onclick="toggleRecording()">
+                <span id="voiceIcon">🎤</span>
+                <span id="voiceText">点击开始说话</span>
+            </button>
+            <div class="voice-result" id="voiceResult">
+                <h3>识别结果：</h3>
+                <p id="voiceTextResult"></p>
+                <div class="detected-info" id="detectedInfo"></div>
+                <button class="confirm-btn" onclick="confirmVoiceResult()">✓ 确认添加</button>
+                <button class="edit-btn" onclick="editVoiceResult()">✎ 编辑修改</button>
+            </div>
+        </div>
+
+        <div class="manual-input-section">
+            <h3>或手动输入：</h3>
+        </div>
+
+        <div class="add-form">
+            <div class="form-group">
+                <label for="reminderTitle">提醒标题</label>
+                <input type="text" id="reminderTitle" placeholder="例如：会议、吃药、生日..." maxlength="50">
+            </div>
+            <div class="form-group">
+                <label for="reminderTime">提醒时间</label>
+                <input type="datetime-local" id="reminderTime">
+            </div>
+            <button class="add-btn" onclick="addReminder()">➕ 添加提醒</button>
+        </div>
+
+        <div class="reminder-list" id="reminderList">
+            <div class="empty-state">
+                <div class="icon">📝</div>
+                <p>还没有添加任何提醒</p>
+                <p>在上方添加你的第一个提醒吧</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 提醒弹窗 -->
+    <div class="alert-overlay" id="alertOverlay">
+        <div class="alert-box">
+            <div class="alert-icon">⏰</div>
+            <div class="alert-title" id="alertTitle">提醒时间到！</div>
+            <div class="alert-message" id="alertMessage"></div>
+            <button class="alert-close-btn" onclick="closeAlert()">知道了</button>
+        </div>
+    </div>
+
+    <script>
+        // 音频上下文
+        let audioContext;
+
+        // 语音识别相关
+        let recognition = null;
+        let isRecording = false;
+        let voiceDetectedData = null;
+
+        // 初始化语音识别
+        function initSpeechRecognition() {
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                recognition = new SpeechRecognition();
+                recognition.lang = 'zh-CN';
+                recognition.continuous = false;
+                recognition.interimResults = false;
+
+                recognition.onresult = (event) => {
+                    const transcript = event.results[0][0].transcript;
+                    processVoiceInput(transcript);
+                };
+
+                recognition.onerror = (event) => {
+                    console.error('语音识别错误:', event.error);
+                    stopRecording();
+                    alert('语音识别失败，请重试或使用手动输入');
+                };
+
+                recognition.onend = () => {
+                    stopRecording();
+                };
+            }
+        }
+
+        // 开始/停止录音
+        function toggleRecording() {
+            if (!recognition) {
+                alert('您的浏览器不支持语音识别功能，请使用手动输入');
+                return;
+            }
+
+            if (isRecording) {
+                stopRecording();
+            } else {
+                startRecording();
+            }
+        }
+
+        function startRecording() {
+            try {
+                recognition.start();
+                isRecording = true;
+                document.getElementById('voiceBtn').classList.add('recording');
+                document.getElementById('voiceIcon').textContent = '⏹️';
+                document.getElementById('voiceText').textContent = '正在录音中...';
+            } catch (e) {
+                console.error('启动录音失败:', e);
+                alert('启动录音失败，请检查麦克风权限');
+            }
+        }
+
+        function stopRecording() {
+            isRecording = false;
+            document.getElementById('voiceBtn').classList.remove('recording');
+            document.getElementById('voiceIcon').textContent = '🎤';
+            document.getElementById('voiceText').textContent = '点击开始说话';
+        }
+
+        // 处理语音输入
+        function processVoiceInput(text) {
+            // 清理文本
+            text = text.trim();
+
+            if (!text) {
+                alert('未能识别到语音内容，请重试');
+                return;
+            }
+
+            // 智能解析时间和标题
+            const parsed = parseVoiceInput(text);
+
+            if (parsed) {
+                voiceDetectedData = parsed;
+                document.getElementById('voiceTextResult').textContent = `"${text}"`;
+                document.getElementById('detectedInfo').innerHTML = `
+                    <span><strong>标题：</strong>${parsed.title}</span>
+                    <span><strong>时间：</strong>${parsed.timeDisplay}</span>
+                `;
+                document.getElementById('voiceResult').classList.add('show');
+            } else {
+                alert('未能识别到有效的时间信息，请重试或手动输入');
+            }
+        }
+
+        // 解析语音输入
+        function parseVoiceInput(text) {
+            // 移除标点符号
+            text = text.replace(/[。，、！？]/g, ' ');
+
+            // 时间关键词映射
+            const timeKeywords = {
+                '现在': 0,
+                '今天': 0,
+                '明天': 1,
+                '后天': 2,
+                '大后天': 3,
+                '一周': 7,
+                '半个月': 15,
+                '一个月': 30
+            };
+
+            // 时间单位映射（分钟）
+            const timeUnits = {
+                '秒': 1/60,
+                '分': 1,
+                '分钟': 1,
+                '小时': 60,
+                '个钟头': 60
+            };
+
+            let title = text;
+            let targetDate = null;
+
+            // 1. 检查具体时间格式
+            const now = new Date();
+
+            // 检查 "X点X分" 格式
+            const timeMatch = text.match(/(\d{1,2})[点:时](\d{0,2})(分)?/);
+            if (timeMatch) {
+                const hour = parseInt(timeMatch[1]);
+                const minute = timeMatch[2] ? parseInt(timeMatch[2]) : 0;
+
+                if (hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59) {
+                    targetDate = new Date(now);
+                    targetDate.setHours(hour, minute, 0, 0);
+
+                    // 如果时间已过，设为明天
+                    if (targetDate <= now) {
+                        targetDate.setDate(targetDate.getDate() + 1);
+                    }
+
+                    // 移除时间部分，剩下的作为标题
+                    title = text.replace(timeMatch[0], '').trim();
+
+                    // 检查是否有"明天"、"后天"等关键词
+                    for (const [keyword, days] of Object.entries(timeKeywords)) {
+                        if (text.includes(keyword) && days > 0) {
+                            targetDate.setDate(targetDate.getDate() + days);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // 2. 检查相对时间
+            if (!targetDate) {
+                for (const [keyword, days] of Object.entries(timeKeywords)) {
+                    if (text.includes(keyword)) {
+                        targetDate = new Date(now);
+                        targetDate.setDate(targetDate.getDate() + days);
+
+                        // 检查是否有具体时间
+                        if (timeMatch) {
+                            const hour = parseInt(timeMatch[1]);
+                            const minute = timeMatch[2] ? parseInt(timeMatch[2]) : 0;
+                            targetDate.setHours(hour, minute, 0, 0);
+                        } else {
+                            // 默认设为上午9点或下午2点
+                            const hour = now.getHours();
+                            targetDate.setHours(hour < 12 ? 9 : 14, 0, 0, 0);
+                        }
+
+                        title = text.replace(keyword, '').trim();
+                        break;
+                    }
+                }
+            }
+
+            // 3. 检查 "X分钟后" 格式
+            if (!targetDate) {
+                for (const [unit, minutes] of Object.entries(timeUnits)) {
+                    const pattern = new RegExp(`(\\d+)\\s*${unit}[后]?`);
+                    const match = text.match(pattern);
+                    if (match) {
+                        const num = parseInt(match[1]);
+                        targetDate = new Date(now.getTime() + num * minutes * 60 * 1000);
+                        title = text.replace(match[0], '').trim();
+                        break;
+                    }
+                }
+            }
+
+            // 4. 清理标题
+            if (!title) {
+                title = '提醒';
+            } else {
+                title = title.replace(/\s+/g, ' ').trim();
+                // 移除常见的提醒相关词语
+                title = title.replace(/提醒|通知|记住|不要忘记/g, '');
+                if (!title) title = '提醒';
+            }
+
+            if (targetDate) {
+                return {
+                    title: title,
+                    time: targetDate,
+                    timeDisplay: formatDateTime(targetDate.toISOString())
+                };
+            }
+
+            return null;
+        }
+
+        // 确认语音识别结果
+        function confirmVoiceResult() {
+            if (!voiceDetectedData) return;
+
+            const reminder = {
+                id: Date.now(),
+                title: voiceDetectedData.title,
+                time: voiceDetectedData.time.toISOString().slice(0, 16),
+                notified: false
+            };
+
+            reminders.push(reminder);
+            saveReminders();
+            renderReminders();
+
+            // 重置
+            document.getElementById('voiceResult').classList.remove('show');
+            voiceDetectedData = null;
+        }
+
+        // 编辑语音识别结果
+        function editVoiceResult() {
+            if (!voiceDetectedData) return;
+
+            document.getElementById('reminderTitle').value = voiceDetectedData.title;
+            document.getElementById('reminderTime').value = voiceDetectedData.time.toISOString().slice(0, 16);
+
+            // 滚动到表单
+            document.querySelector('.add-form').scrollIntoView({ behavior: 'smooth' });
+
+            // 隐藏语音结果
+            document.getElementById('voiceResult').classList.remove('show');
+            voiceDetectedData = null;
+        }
+
+        // 初始化提醒列表
+        let reminders = JSON.parse(localStorage.getItem('reminders')) || [];
+
+        // 设置最小时间为当前时间
+        function setMinDateTime() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset() * 60000;
+            const localISOTime = (new Date(now - offset)).toISOString().slice(0, 16);
+            document.getElementById('reminderTime').min = localISOTime;
+        }
+
+        // 播放提醒声音
+        function playReminderSound() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+
+            // 播放提示音序列
+            const frequencies = [523.25, 659.25, 783.99, 1046.50];
+            frequencies.forEach((freq, index) => {
+                setTimeout(() => {
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+
+                    oscillator.frequency.setValueAtTime(freq, audioContext.currentTime);
+                    oscillator.type = 'sine';
+
+                    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.3);
+                }, index * 200);
+            });
+        }
+
+        // 添加提醒
+        function addReminder() {
+            const title = document.getElementById('reminderTitle').value.trim();
+            const time = document.getElementById('reminderTime').value;
+
+            if (!title) {
+                alert('请输入提醒标题');
+                return;
+            }
+
+            if (!time) {
+                alert('请选择提醒时间');
+                return;
+            }
+
+            const reminderTime = new Date(time);
+            if (reminderTime <= new Date()) {
+                alert('提醒时间必须晚于当前时间');
+                return;
+            }
+
+            const reminder = {
+                id: Date.now(),
+                title: title,
+                time: time,
+                notified: false
+            };
+
+            reminders.push(reminder);
+            saveReminders();
+            renderReminders();
+
+            // 清空表单
+            document.getElementById('reminderTitle').value = '';
+            document.getElementById('reminderTime').value = '';
+        }
+
+        // 删除提醒
+        function deleteReminder(id) {
+            reminders = reminders.filter(r => r.id !== id);
+            saveReminders();
+            renderReminders();
+        }
+
+        // 保存提醒到本地存储
+        function saveReminders() {
+            localStorage.setItem('reminders', JSON.stringify(reminders));
+        }
+
+        // 格式化时间显示
+        function formatDateTime(dateStr) {
+            const date = new Date(dateStr);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            return `${year}-${month}-${day} ${hours}:${minutes}`;
+        }
+
+        // 计算倒计时
+        function getCountdown(dateStr) {
+            const target = new Date(dateStr);
+            const now = new Date();
+            const diff = target - now;
+
+            if (diff <= 0) {
+                return { text: '已过期', expired: true };
+            }
+
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+            if (days > 0) {
+                return { text: `还有 ${days}天${hours}小时`, expired: false };
+            } else if (hours > 0) {
+                return { text: `还有 ${hours}小时${minutes}分钟`, expired: false };
+            } else if (minutes > 0) {
+                return { text: `还有 ${minutes}分钟${seconds}秒`, expired: false };
+            } else {
+                return { text: `还有 ${seconds}秒`, expired: false };
+            }
+        }
+
+        // 渲染提醒列表
+        function renderReminders() {
+            const list = document.getElementById('reminderList');
+
+            if (reminders.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">📝</div>
+                        <p>还没有添加任何提醒</p>
+                        <p>在上方添加你的第一个提醒吧</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // 按时间排序
+            reminders.sort((a, b) => new Date(a.time) - new Date(b.time));
+
+            list.innerHTML = reminders.map(reminder => {
+                const countdown = getCountdown(reminder.time);
+                return `
+                    <div class="reminder-item ${countdown.expired ? 'expired' : ''}">
+                        <div class="reminder-header">
+                            <div class="reminder-title">${escapeHtml(reminder.title)}</div>
+                            <button class="delete-btn" onclick="deleteReminder(${reminder.id})">×</button>
+                        </div>
+                        <div class="reminder-time">⏰ ${formatDateTime(reminder.time)}</div>
+                        <div class="countdown">${countdown.text}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // HTML转义
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 显示提醒弹窗
+        function showAlert(reminder) {
+            const overlay = document.getElementById('alertOverlay');
+            const title = document.getElementById('alertTitle');
+            const message = document.getElementById('alertMessage');
+
+            title.textContent = '⏰ 提醒时间到！';
+            message.textContent = `您设置的「${reminder.title}」时间已到`;
+
+            overlay.style.display = 'flex';
+            playReminderSound();
+
+            // 标记为已通知
+            reminder.notified = true;
+            saveReminders();
+        }
+
+        // 关闭提醒弹窗
+        function closeAlert() {
+            document.getElementById('alertOverlay').style.display = 'none';
+        }
+
+        // 检查提醒
+        function checkReminders() {
+            const now = new Date();
+
+            reminders.forEach(reminder => {
+                const reminderTime = new Date(reminder.time);
+                if (reminderTime <= now && !reminder.notified) {
+                    showAlert(reminder);
+                }
+            });
+        }
+
+        // 更新倒计时显示
+        function updateCountdowns() {
+            renderReminders();
+            checkReminders();
+        }
+
+        // 初始化
+        function init() {
+            setMinDateTime();
+            renderReminders();
+            initSpeechRecognition();
+
+            // 每秒更新一次
+            setInterval(updateCountdowns, 1000);
+        }
+
+        // 页面加载时初始化
+        window.onload = init;
+
+        // 点击遮罩层关闭弹窗
+        document.getElementById('alertOverlay').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeAlert();
+            }
+        });
+    </script>
+</body>
+</html>
